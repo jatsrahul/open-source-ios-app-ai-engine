@@ -9,13 +9,18 @@
       "engine": "gguf",
       "file": "functiongemma-oss-v1.Q4_K_M.gguf",
       "url": "https://github.com/jatsrahul/open-source-ios-app-ai-engine/releases/download/model-functiongemma-oss-v1/functiongemma-oss-v1.Q4_K_M.gguf",
-      "sha256": "",
-      "sizeBytes": 0,
-      "approxSize": "about 250 MB",
+      "sha256": "b8c097291074a736577baa6337337d08b9d3f11dd9ba48b2c8b32ea616af1e78",
+      "sizeBytes": 253131712,
       "minRamGB": 3,
       "license": "Gemma Terms of Use",
       "available": true,
-      "description": "Small and fast. FunctionGemma 270M fine-tuned for the store apps: logs, trackers and questions in plain English or Hinglish. Works offline on any iPhone that runs AI Engine."
+      "description": "Small and fast. FunctionGemma 270M fine-tuned for the store apps: logs, trackers and questions in plain English or Hinglish. Works offline on any iPhone that runs AI Engine.",
+      "publishedAt": "2026-12-18",
+      "eval": {
+        "validJson": 1.0,
+        "actions": 0.8733,
+        "n": 300
+      }
     },
     {
       "id": "gemma-4-e2b-oss-v1",
