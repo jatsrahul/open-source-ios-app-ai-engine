@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.jatsrahul.oss.aiengine",
+  "appName": "AI Engine",
+  "webDir": "dist",
+  "backgroundColor": "#0b0d12",
+  "ios": {
+    "contentInset": "never"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "ai-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI Engine: one on-device AI model shared by every Open Source App Store app.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "build:ios": "vite build && cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/app": "^8.0.0",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/ios": "^8.7.1",
+    "@capacitor/network": "^8.0.1",
+    "@oss/ai": "file:../plugin"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,4 @@
+# Training extras on top of llama.cpp's own requirements/requirements-convert_hf_to_gguf.txt
+# (that file pins torch 2.11.0 CPU, transformers 4.57.6, numpy, sentencepiece, protobuf).
+peft==0.22.0
+safetensors>=0.4.3

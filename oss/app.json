@@ -1,0 +1,15 @@
+{
+  "name": "AI Engine",
+  "slug": "ai-engine",
+  "bundleIdentifier": "io.github.jatsrahul.oss.aiengine",
+  "developerName": "Open Source App Store",
+  "subtitle": "One on-device AI for all your store apps.",
+  "description": "AI Engine turns on AI for every Open Source App Store app (Gym, Fuel and the rest) with ONE model per iPhone. If Apple Intelligence is on, it is used: nothing to download. Otherwise install the Standard model (about 250 MB), which runs fully offline. Nothing leaves your iPhone: no account, no server, no API key. New models are downloaded, checked, tested and only then switched on; if anything fails you keep the old one. Optional: update automatically on Wi-Fi.\n\nSource code (MIT; the model is under the Gemma Terms of Use): https://github.com/jatsrahul/open-source-ios-app-ai-engine",
+  "category": "utilities",
+  "tintColor": "#7C6CFF",
+  "minOSVersion": "16.4",
+  "icon": "app/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png",
+  "sourceRepo": "jatsrahul/open-source-ios-app-ai-engine",
+  "license": "MIT",
+  "privacy": {}
+}

@@ -1,0 +1,197 @@
+[
+  {
+    "name": "start_workout",
+    "description": "Start a workout, from a saved routine or freestyle",
+    "params": {
+      "routine": {
+        "type": "string",
+        "desc": "routine name"
+      }
+    }
+  },
+  {
+    "name": "add_exercise_to_workout",
+    "description": "Add an exercise to the workout in progress",
+    "params": {
+      "exercise": {
+        "type": "string",
+        "required": true
+      }
+    }
+  },
+  {
+    "name": "log_set",
+    "description": "Log one finished set of an exercise (in the running workout, or on a day)",
+    "params": {
+      "exercise": {
+        "type": "string",
+        "required": true
+      },
+      "reps": {
+        "type": "integer",
+        "required": true,
+        "min": 1,
+        "max": 1000
+      },
+      "weight": {
+        "type": "number",
+        "min": 0,
+        "max": 2000
+      },
+      "unit": {
+        "type": "string",
+        "enum": [
+          "kg",
+          "lb"
+        ]
+      },
+      "rpe": {
+        "type": "number",
+        "min": 1,
+        "max": 10
+      },
+      "date": {
+        "type": "date"
+      }
+    }
+  },
+  {
+    "name": "edit_set",
+    "description": "Change the weight or reps of a logged set (default: the last one)",
+    "params": {
+      "exercise": {
+        "type": "string",
+        "required": true
+      },
+      "weight": {
+        "type": "number",
+        "min": 0,
+        "max": 2000
+      },
+      "reps": {
+        "type": "integer",
+        "min": 1,
+        "max": 1000
+      },
+      "unit": {
+        "type": "string",
+        "enum": [
+          "kg",
+          "lb"
+        ]
+      },
+      "set": {
+        "type": "integer",
+        "min": 1,
+        "max": 50,
+        "desc": "set number, from 1"
+      },
+      "date": {
+        "type": "date"
+      }
+    }
+  },
+  {
+    "name": "delete_set",
+    "description": "Delete a logged set (default: the last one)",
+    "params": {
+      "exercise": {
+        "type": "string",
+        "required": true
+      },
+      "set": {
+        "type": "integer",
+        "min": 1,
+        "max": 50,
+        "desc": "set number, from 1"
+      },
+      "date": {
+        "type": "date"
+      }
+    }
+  },
+  {
+    "name": "finish_workout",
+    "description": "Finish and save the workout in progress",
+    "params": {}
+  },
+  {
+    "name": "log_body_weight",
+    "description": "Log a body weight reading in kg",
+    "params": {
+      "kg": {
+        "type": "number",
+        "required": true,
+        "min": 20,
+        "max": 500
+      },
+      "date": {
+        "type": "date"
+      }
+    }
+  },
+  {
+    "name": "add_note",
+    "description": "Add a note to the workout in progress (or to an exercise in it)",
+    "params": {
+      "text": {
+        "type": "string",
+        "required": true
+      },
+      "exercise": {
+        "type": "string"
+      }
+    }
+  },
+  {
+    "name": "create_routine",
+    "description": "Save a new routine; exercises is a list of {exercise, sets, reps}",
+    "params": {
+      "name": {
+        "type": "string",
+        "required": true
+      },
+      "exercises": {
+        "type": "array",
+        "required": true
+      }
+    }
+  },
+  {
+    "name": "show_progress",
+    "description": "Show a chart of how an exercise is going",
+    "params": {
+      "exercise": {
+        "type": "string",
+        "required": true
+      },
+      "metric": {
+        "type": "string",
+        "enum": [
+          "e1rm",
+          "top_set",
+          "volume"
+        ]
+      },
+      "days": {
+        "type": "integer",
+        "enum": [
+          30,
+          90,
+          365
+        ]
+      }
+    }
+  },
+  {
+    "name": "show_activity",
+    "description": "Show how many workouts were done over the last days",
+    "params": {
+      "days": {
+        "type": "integer",
+        "min": 1,
+        "max": 365
+      }
+    }
+  }
+]

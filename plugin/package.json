@@ -1,0 +1,27 @@
+{
+  "name": "@oss/ai",
+  "version": "0.1.0",
+  "description": "Shared on-device AI for Open Source App Store apps: Apple Intelligence or one shared GGUF model (llama.cpp), plus on-device OCR.",
+  "type": "module",
+  "main": "src/index.js",
+  "module": "src/index.js",
+  "files": [
+    "src/",
+    "ios/Sources/",
+    "scripts/",
+    "OssAi.podspec"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jatsrahul/open-source-ios-app-ai-engine"
+  },
+  "peerDependencies": {
+    "@capacitor/core": "^8.0.0"
+  },
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  }
+}

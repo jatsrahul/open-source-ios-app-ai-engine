@@ -1,0 +1,10 @@
+node_modules/
+app/dist/
+oss/dist/
+plugin/ios/Frameworks/
+data/
+work/
+dist/
+__pycache__/
+*.pyc
+.DS_Store

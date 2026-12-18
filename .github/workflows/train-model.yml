@@ -1,0 +1,159 @@
+# Trains, checks and publishes the Standard on-device model. Manual only (workflow_dispatch),
+# CPU only, no tokens or secrets: the base weights are an ungated public mirror, the tool lists
+# come from the public app repos, and this repository's own short-lived GITHUB_TOKEN (alive only
+# while the run lasts) creates the release and commits models/models.json here.
+#
+# Steps: tool lists -> training data -> LoRA fine-tune -> merge -> GGUF (f16) -> Q4_K_M ->
+# smoke test -> held-out evaluation (fails = nothing is published) -> release -> models.json.
+# Public repository: GitHub Actions minutes are free.
+name: Train model
+
+on:
+  workflow_dispatch:
+    inputs:
+      model_id:
+        description: "Model id: also the release tag (model-<id>) and file name. Use a new id for every new model."
+        required: true
+        default: functiongemma-oss-v1
+      examples_per_app:
+        description: "Messages generated per app (90% training, 10% held out)"
+        required: true
+        default: "4000"
+      train_minutes:
+        description: "Fine-tuning time budget in minutes"
+        required: true
+        default: "200"
+
+concurrency:
+  group: train-model
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  LLAMA_TAG: b13435  # same tag as plugin/scripts/fetch-llama.sh
+  MODEL_ID: ${{ inputs.model_id }}
+  PER_APP: ${{ inputs.examples_per_app }}
+  TRAIN_MINUTES: ${{ inputs.train_minutes }}
+  PYTHONWARNINGS: ignore
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$MODEL_ID" =~ ^[a-z0-9][a-z0-9.-]{2,60}$ ]] || { echo "model_id: lowercase letters, digits, dots and dashes only"; exit 1; }
+          if ! [[ "$PER_APP" =~ ^[0-9]+$ && "$TRAIN_MINUTES" =~ ^[0-9]+$ ]]; then
+            echo "examples_per_app and train_minutes must be numbers"
+            exit 1
+          fi
+          if gh release view "model-$MODEL_ID" >/dev/null 2>&1; then
+            echo "model-$MODEL_ID is already published. Phones identify models by id, so train a new id (e.g. functiongemma-oss-v2)."
+            exit 1
+          fi
+
+      - name: Get llama.cpp ${{ env.LLAMA_TAG }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/llama.tgz" "https://github.com/ggml-org/llama.cpp/archive/refs/tags/$LLAMA_TAG.tar.gz"
+          tar xzf "$RUNNER_TEMP/llama.tgz" -C "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/llama.cpp-$LLAMA_TAG" "$RUNNER_TEMP/llama.cpp"
+
+      - name: Python environment
+        run: |
+          set -euo pipefail
+          V="$RUNNER_TEMP/venv"
+          python3 -m venv "$V"
+          "$V/bin/pip" install --quiet uv
+          "$V/bin/uv" pip install --python "$V/bin/python" --index-strategy unsafe-best-match \
+            -r "$RUNNER_TEMP/llama.cpp/requirements/requirements-convert_hf_to_gguf.txt" -r training/requirements.txt
+          echo "$V/bin" >>"$GITHUB_PATH"
+
+      - name: Build llama-quantize and llama-simple
+        run: |
+          set -euo pipefail
+          cmake -S "$RUNNER_TEMP/llama.cpp" -B "$RUNNER_TEMP/build" -DCMAKE_BUILD_TYPE=Release \
+            -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_OPENSSL=OFF -DGGML_NATIVE=ON >/dev/null
+          cmake --build "$RUNNER_TEMP/build" --target llama-quantize llama-simple -j "$(nproc)" >"$RUNNER_TEMP/build.log" 2>&1 \
+            || { grep -E "error" "$RUNNER_TEMP/build.log" | head -40; exit 1; }
+          ls -la "$RUNNER_TEMP/build/bin"
+
+      - name: Unit tests (prompt parity with the JS core, data generator, scoring)
+        run: python -m unittest discover -s training/tests
+
+      - name: Generate training data from the apps' public tool lists
+        run: python training/gen_data.py --per-app "$PER_APP" --out data
+
+      - name: Fine-tune (LoRA) and merge
+        run: python training/train.py --data data/train.jsonl --out work/merged --max-minutes "$TRAIN_MINUTES"
+
+      - name: Convert to GGUF and quantise (Q4_K_M)
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          python "$RUNNER_TEMP/llama.cpp/convert_hf_to_gguf.py" work/merged --outtype f16 --outfile work/model-f16.gguf
+          "$RUNNER_TEMP/build/bin/llama-quantize" work/model-f16.gguf "dist/$MODEL_ID.Q4_K_M.gguf" Q4_K_M
+          ls -la dist
+
+      - name: Smoke test (3 messages)
+        run: >
+          python training/eval.py --smoke --gguf "dist/$MODEL_ID.Q4_K_M.gguf"
+          --llama-simple "$RUNNER_TEMP/build/bin/llama-simple" --tools-dir data/tools
+
+      - name: Evaluate on held-out examples (publishes nothing below the thresholds)
+        run: |
+          set -euo pipefail
+          rc=0
+          python training/eval.py --gguf "dist/$MODEL_ID.Q4_K_M.gguf" --llama-simple "$RUNNER_TEMP/build/bin/llama-simple" \
+            --tools-dir data/tools --data data/eval.jsonl --limit 300 --min-json 0.97 --min-actions 0.85 \
+            --model-name "$MODEL_ID" --report dist/eval-report.md --json work/eval.json || rc=$?
+          cat dist/eval-report.md >>"$GITHUB_STEP_SUMMARY" || true
+          exit "$rc"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          FILE="$MODEL_ID.Q4_K_M.gguf"
+          SHA="$(sha256sum "dist/$FILE" | cut -d' ' -f1)"
+          SIZE="$(stat -c%s "dist/$FILE")"
+          {
+            echo "Standard on-device model for the Open Source App Store apps (FunctionGemma 270M, LoRA fine-tuned, Q4_K_M)."
+            echo
+            echo "- File: \`$FILE\` ($SIZE bytes)"
+            echo "- SHA-256: \`$SHA\`"
+            echo "- Built from commit $GITHUB_SHA with llama.cpp $LLAMA_TAG."
+            echo "- Licence: Gemma Terms of Use (https://ai.google.dev/gemma/terms). The code in this repository is MIT."
+            echo
+            cat dist/eval-report.md
+          } >work/notes.md
+          gh release create "model-$MODEL_ID" "dist/$FILE" dist/eval-report.md \
+            --target "$GITHUB_SHA" --title "Model $MODEL_ID" --notes-file work/notes.md
+          echo "SHA=$SHA" >>"$GITHUB_ENV"
+          echo "SIZE=$SIZE" >>"$GITHUB_ENV"
+
+      - name: Point models/models.json at the new model
+        run: |
+          set -euo pipefail
+          FILE="$MODEL_ID.Q4_K_M.gguf"
+          python training/update_models_json.py --models models/models.json --id "$MODEL_ID" --file "$FILE" \
+            --url "https://github.com/$GITHUB_REPOSITORY/releases/download/model-$MODEL_ID/$FILE" \
+            --sha256 "$SHA" --size "$SIZE" --eval work/eval.json
+          git config user.name "open-source-app-store[bot]"
+          git config user.email "open-source-app-store@users.noreply.github.com"
+          git add models/models.json
+          git commit -m "Publish model $MODEL_ID"
+          for i in 1 2 3; do
+            git pull --rebase --quiet origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break
+            [ "$i" = 3 ] && exit 1
+            sleep 5
+          done
