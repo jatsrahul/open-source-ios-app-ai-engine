@@ -48,6 +48,12 @@ set -e
 if [ $rc -ne 0 ] || [ ! -d build/App.xcarchive/Products/Applications/App.app ]; then
   echo "xcodebuild failed ($rc). Compiler errors:"
   grep -E "error:|\*\* ARCHIVE FAILED" build/archive.log | sed -E "s#^$ROOT/##" | sort -u | head -60
+  # A linker failure only says "linker command failed": show what ld itself reported.
+  if grep -q "linker command failed" build/archive.log; then
+    echo "Linker messages:"
+    grep -E "^ld: |^Undefined symbol|^  \"|referenced from|symbol\(s\) not found|not found for architecture|warning: Could not find|framework .* not found|library .* not found" build/archive.log \
+      | sed -E "s#^$ROOT/##" | awk '!seen[$0]++' | head -60
+  fi
   exit 1
 fi
 echo "archive OK"
