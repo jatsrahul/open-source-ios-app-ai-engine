@@ -106,8 +106,8 @@ app* workflow runs the script on macOS and gets `IPA`, `VERSION` and `SLUG` from
 ## Training the Standard model
 
 Run **Actions → Train model → Run workflow** (manual only; nothing runs on push). Inputs: `model_id`
-(default `functiongemma-oss-v1`; must be new), messages per app (4000), training minutes (85).
-It runs on the free `ubuntu-latest` runner, CPU only, with no tokens or secrets:
+(default `functiongemma-oss-v1`; must be new), messages per app (4000), training minutes (200).
+It runs on `ubuntu-latest`, CPU only:
 
 1. **Data** (`training/gen_data.py`): downloads `oss/tools.json` from the public Fuel and Gym repos and
    generates a few thousand messages per app — English and light Hinglish, relative dates
@@ -130,8 +130,7 @@ It runs on the free `ubuntu-latest` runner, CPU only, with no tokens or secrets:
    If it fails, run the workflow again with more training minutes (up to about 250: the job is
    allowed 300 minutes in all). See the calibration numbers in `CHECKS.md`.
 5. **Publish**: release `model-<id>` in this repo with the `.gguf` and the evaluation report, then
-   `models/models.json` gets the URL, size and SHA-256 and becomes `recommended` (committed with the
-   run's own token). AI Engine offers the update from then on.
+   `models/models.json` gets the URL, size and SHA-256 and becomes `recommended`. AI Engine offers the update from then on.
 
 Local runs: `python3 training/gen_data.py --tools Fuel=training/fixtures/fuel.tools.json --tools Gym=training/fixtures/gym.tools.json --out data`
 and `python3 -m unittest discover -s training/tests`.

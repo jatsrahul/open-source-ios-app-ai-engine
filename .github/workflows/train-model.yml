@@ -1,11 +1,7 @@
-# Trains, checks and publishes the Standard on-device model. Manual only (workflow_dispatch),
-# CPU only, no tokens or secrets: the base weights are an ungated public mirror, the tool lists
-# come from the public app repos, and this repository's own short-lived GITHUB_TOKEN (alive only
-# while the run lasts) creates the release and commits models/models.json here.
+# Trains, checks and publishes the Standard on-device model. Manual only (workflow_dispatch), CPU only.
 #
 # Steps: tool lists -> training data -> LoRA fine-tune -> merge -> GGUF (f16) -> Q4_K_M ->
 # smoke test -> held-out evaluation (fails = nothing is published) -> release -> models.json.
-# Public repository: GitHub Actions minutes are free.
 name: Train model
 
 on:

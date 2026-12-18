@@ -3,7 +3,7 @@
 
     python3 train.py --data data/train.jsonl --out work/merged [--max-minutes 85]
 
-- Base: unsloth/functiongemma-270m-it (ungated mirror of google/functiongemma-270m-it; no token).
+- Base: unsloth/functiongemma-270m-it (ungated mirror of google/functiongemma-270m-it).
 - Text: Gemma turns exactly as the phone sends them (AI_CONTRACT §5, oss_prompt.gemma_prompt), with
   the JSON answer + <end_of_turn> as the target. Loss is on the answer tokens only.
 - CPU: one session per forward pass (several messages under one system text, see gen_data.py; no
