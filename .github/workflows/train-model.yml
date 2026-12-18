@@ -114,6 +114,16 @@ jobs:
           cat dist/eval-report.md >>"$GITHUB_STEP_SUMMARY" || true
           exit "$rc"
 
+      - name: Keep the checked model with the run (14 days)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: model-${{ env.MODEL_ID }}
+          path: |
+            dist/*.gguf
+            dist/eval-report.md
+          retention-days: 14
+          compression-level: 0
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -132,8 +142,10 @@ jobs:
             echo
             cat dist/eval-report.md
           } >work/notes.md
+          # The tag goes on the current default branch: a tag on an older commit is refused when
+          # main has moved on since the run started.
           gh release create "model-$MODEL_ID" "dist/$FILE" dist/eval-report.md \
-            --target "$GITHUB_SHA" --title "Model $MODEL_ID" --notes-file work/notes.md
+            --title "Model $MODEL_ID" --notes-file work/notes.md
           echo "SHA=$SHA" >>"$GITHUB_ENV"
           echo "SIZE=$SIZE" >>"$GITHUB_ENV"
 
